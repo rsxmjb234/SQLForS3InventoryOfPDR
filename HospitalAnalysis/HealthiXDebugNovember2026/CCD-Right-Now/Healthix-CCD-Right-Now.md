@@ -4,23 +4,23 @@
 
 ## Answer
 
-Of the **103** distinct HIFSS IDs that Salesforce lists for Healthix hospitals (each counted once), **96 (93%)** show evidence of CCDs in the last 7 days. **7 (7%)** do not.
+Of the **103** distinct HIFSS IDs that Salesforce lists for Healthix hospitals (each counted once), **98 (95%)** show evidence of CCDs in the last 7 days. **5 (5%)** do not.
 
 | Status | HIFSS IDs | % of 103 |
 |---|---|---|
-| A. Sending on its own AA | 26 | 25% |
-| B. Sending via a shared AA (system total, not provable per hospital) | 70 | 68% |
-| D. CCD AA listed, no CCDs in the last 7 days | 7 | 7% |
+| A. Sending on its own AA | 27 | 26% |
+| B. Sending via a shared AA (system total, not provable per hospital) | 71 | 69% |
+| D. CCD AA listed, no CCDs in the last 7 days | 5 | 5% |
 
-**Solid evidence:** 94 of 103 (91%). 2 more are counted above on weak evidence (one day and under 100 CCDs): HUNTINGTON HOSPITAL (913); South Shore University Hospital (924).
+**Solid evidence:** 98 of 103 (95%). 0 more are counted above on weak evidence (one day and under 100 CCDs): none.
 
 **How strong the evidence is.** Only status A can be shown hospital by hospital, because that AA belongs to one hospital. In B, the CCDs arrive under an AA that several hospitals share (a health system AA such as NYCHH or MSMC), and PDR cannot tell which hospital produced a document. The AA is active, but one hospital could be sending nothing and the total would look the same.
 
-**Unmapped CCD sources:** 547 Healthix AAs sent CCDs in the window but are not in the AA lookup at all (44.3% of all Healthix real-time CCDs). The largest: NPP (348,338), NSLIJHS (219,846), ACPNY (46,062), SSUH (25,121), IFH (23,367), NYF (20,468).
+**Unmapped CCD sources:** 544 Healthix AAs sent CCDs in the window but are not in the AA lookup at all (42.1% of all Healthix real-time CCDs). The largest: NPP (348,338), NSLIJHS (219,846), ACPNY (46,062), IFH (23,367), NYF (20,468), STBCFS (20,057).
 
 ## Hospital lists by status
 
-### A. Sending on its own AA (26)
+### A. Sending on its own AA (27)
 
 | Hospital | HIFSS ID | AA(s) examined | CCDs 7d | CCDs 3d | Days with CCDs (of 7) | Notes |
 |---|---|---|---|---|---|---|
@@ -28,9 +28,10 @@ Of the **103** distinct HIFSS IDs that Salesforce lists for Healthix hospitals (
 | UNIVERSITY HOSPITAL OF BROOKLYN | 1320 | DMC | 268 | 122 | 7 |  |
 | FLUSHING HOSPITAL MEDICAL CENTER | 1628 | FHMC | 1,942 | 1,025 | 7 |  |
 | Glen Head STARS Program of Glen Cove Hospital | 15848 | GC, GCV (shared by 2) | 9,364 | 9,364 | 3 |  |
+| HUNTINGTON HOSPITAL | 913 | HNT | 17,351 | 17,351 | 3 | old CCD AA(s) retired: HUNT |
 | HOSPITAL FOR SPECIAL SURGERY | 1447 | HSS | 30,604 | 25,628 | 4 |  |
-| HUNTINGTON HOSPITAL | 913 | HUNT | 54 | 54 | 1 | WEAK EVIDENCE: only 54 CCDs on 1 day |
 | JAMAICA HOSPITAL MEDICAL CENTER | 1629 | JHMC | 15,432 | 7,269 | 7 |  |
+| JOHN T MATHER MEMORIAL HOSPITAL OF PORT JEFFERSON NEW YORK INC | 895 | JTM | 14,381 | 14,381 | 3 | old CCD AA(s) retired: MATH |
 | Northwell Greenwich Village Hospital | 9700 | LHGV | 7,612 | 7,612 | 3 |  |
 | LENOX HILL HOSPITAL | 1450 | LHH | 25,345 | 25,345 | 3 |  |
 | LONG ISLAND JEWISH FOREST HILLS | 1638 | LIJFH | 14,596 | 14,596 | 3 |  |
@@ -47,11 +48,11 @@ Of the **103** distinct HIFSS IDs that Salesforce lists for Healthix hospitals (
 | Staten Island University Hospital Prince's Bay | 1737 | SIUPB | 9,438 | 9,438 | 3 |  |
 | ST JOHNS EPISCOPAL HOSPITAL SO SHORE | 1635 | SJEH | 3,585 | 1,476 | 7 |  |
 | Stony Brook Southampton Hospital | 889 | SOUTHAMPTON | 2,074 | 956 | 7 |  |
-| South Shore University Hospital | 924 | SSH | 58 | 58 | 1 | WEAK EVIDENCE: only 58 CCDs on 1 day |
+| South Shore University Hospital | 924 | SSUH | 25,121 | 25,121 | 3 | old CCD AA(s) retired: SSH |
 | SYOSSET HOSPITAL | 550 | SY | 3,551 | 3,551 | 3 |  |
 | BROOKLYN HOSPITAL CENTER - DOWNTOWN CAMPUS | 1288 | TBHC | 15,370 | 6,397 | 7 |  |
 
-### B. Sending via a shared AA (system total, not provable per hospital) (70)
+### B. Sending via a shared AA (system total, not provable per hospital) (71)
 
 | Hospital | HIFSS ID | AA(s) examined | CCDs 7d | CCDs 3d | Days with CCDs (of 7) | Notes |
 |---|---|---|---|---|---|---|
@@ -110,11 +111,12 @@ Of the **103** distinct HIFSS IDs that Salesforce lists for Healthix hospitals (
 | NEW YORK-PRESBYTERIAN/LOWER MANHATTAN HOSPITAL | 1437 | NYPRES (shared by 9) | 292,941 | 136,839 | 7 |  |
 | NewYork-Presbyterian Brooklyn Methodist Hospital | 1306 | NYPRES (shared by 9) | 292,941 | 136,839 | 7 |  |
 | NEWYORK-PRESBYTERIAN/QUEENS | 1637 | NYPRES (shared by 9) | 292,941 | 136,839 | 7 |  |
-| NYU Langone Hospital - Suffolk | 885 | NYUMC (shared by 5) | 425,423 | 204,355 | 7 |  |
-| NYU Langone Hospital-Brooklyn | 1304 | NYUMC (shared by 5) | 425,423 | 204,355 | 7 |  |
-| NYU Langone Hospital-Long Island | 511 | NYUMC (shared by 5) | 425,423 | 204,355 | 7 |  |
-| NYU Langone Hospitals | 1463 | NYUMC (shared by 5) | 425,423 | 204,355 | 7 |  |
-| NYU Langone Orthopedic Hospital | 1446 | NYUMC (shared by 5) | 425,423 | 204,355 | 7 |  |
+| NYU Langone Hospital - Joseph S. and Diane H. Steinberg Ambulatory Care Center | 9753 | NYUMC (shared by 6) | 425,423 | 204,355 | 7 | old CCD AA(s) retired: NYUTISCH |
+| NYU Langone Hospital - Suffolk | 885 | NYUMC (shared by 6) | 425,423 | 204,355 | 7 |  |
+| NYU Langone Hospital-Brooklyn | 1304 | NYUMC (shared by 6) | 425,423 | 204,355 | 7 |  |
+| NYU Langone Hospital-Long Island | 511 | NYUMC (shared by 6) | 425,423 | 204,355 | 7 |  |
+| NYU Langone Hospitals | 1463 | NYUMC (shared by 6) | 425,423 | 204,355 | 7 |  |
+| NYU Langone Orthopedic Hospital | 1446 | NYUMC (shared by 6) | 425,423 | 204,355 | 7 |  |
 | BROOKDALE HOSPITAL MEDICAL CENTER | 1286 | OBHS (shared by 3) | 12,242 | 5,528 | 7 |  |
 | INTERFAITH MEDICAL CENTER | 1309 | OBHS (shared by 3) | 12,242 | 5,528 | 7 |  |
 | Kingsbrook Jewish Medical Village | 1315 | OBHS (shared by 3) | 12,242 | 5,528 | 7 |  |
@@ -126,24 +128,22 @@ Of the **103** distinct HIFSS IDs that Salesforce lists for Healthix hospitals (
 | Wyckoff Heights Medical Center Extension Clinic | 9067 | WHMC (shared by 5) | 6,095 | 2,945 | 7 |  |
 | Wyckoff Heights Medical Center Pediatric Center | 9512 | WHMC (shared by 5) | 6,095 | 2,945 | 7 |  |
 
-### D. CCD AA listed, no CCDs in the last 7 days (7)
+### D. CCD AA listed, no CCDs in the last 7 days (5)
 
 | Hospital | HIFSS ID | AA(s) examined | CCDs 7d | CCDs 3d | Days with CCDs (of 7) | Notes |
 |---|---|---|---|---|---|---|
 | MOUNT SINAI BETH ISRAEL | 1439 | BIPD | 0 | 0 | 0 | no real-time CCD in the last 60 days |
 | Calvary Hospital | 10223 | CAL (shared by 2) | 0 | 0 | 0 | no real-time CCD in the last 60 days |
 | Calvary Hospital Inc | 1175 | CAL (shared by 2) | 0 | 0 | 0 | no real-time CCD in the last 60 days |
-| JOHN T MATHER MEMORIAL HOSPITAL OF PORT JEFFERSON NEW YORK INC | 895 | MATH | 0 | 0 | 0 | last real-time CCD 2026-11-06 |
 | SOUTH NASSAU COMMUNITIES HOSPITAL OFF-CAMPUS EMERGENCY DEPARTMENT | 9691 | MSSN, SNCH | 0 | 0 | 0 | no real-time CCD in the last 60 days |
-| NYU Langone Hospital - Joseph S. and Diane H. Steinberg Ambulatory Care Center | 9753 | NYUTISCH | 0 | 0 | 0 | no real-time CCD in the last 60 days |
 | ROCKEFELLER UNIVERSITY HOSPITAL | 1465 | RUH | 0 | 0 | 0 | no real-time CCD in the last 60 days |
 
 ## Result by where the hospital's AAs came from
 
 | Source of AA list | HIFSS IDs | Sending | % sending |
 |---|---|---|---|
-| Healthix mapping | 75 | 72 | 96% |
-| Added from Salesforce | 28 | 24 | 86% |
+| Healthix mapping | 75 | 73 | 97% |
+| Added from Salesforce | 28 | 25 | 89% |
 
 "Healthix mapping" hospitals have the CCD AA Healthix gave us. "Added from Salesforce" are IDs that Salesforce lists for Healthix but Healthix's mapping does not include (mostly Northwell and Wyckoff extension clinics). For those, the only AA known is the Salesforce code, so it is used as the ADT AA and the CCD AA. Many of them share one code (for example LIJMC), so their result is the same shared-AA total, not proof for each clinic.
 

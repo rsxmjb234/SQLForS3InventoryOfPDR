@@ -32,7 +32,7 @@ Example, Mount Sinai Brooklyn (1324):
 | CCD | BIKH | | 2026-08-03 |
 | ADT | BIKH | | |
 
-4,223 rows today.
+4,550 rows today.
 
 ## Where it lives
 
@@ -96,6 +96,8 @@ A facility with two AAs for one data type comes back as `'BIKH, MSMC'` in one ce
 - **`end_date`** on an old AA is the last document date seen under it, taken from the date in the S3 key, as of the 2026-11-23 inventory snapshot. Only the six Mount Sinai satellites (BIKH, MSHQ, RVTH, STLH, MSSN, MSNYEE) have one today, all 2026-08-03.
 - **`start_date` is blank everywhere** for now.
 - **Only Mount Sinai has old AAs listed.** Other Healthix hospitals whose CCDs moved from their own AA to a system AA (NYC H+H, NewYork-Presbyterian, NYU, Catholic Health) don't yet list their old own-AA CCDs.
+
+- **HealtheConnections lists both old and new codes (2026-11-30).** HealtheConnections moved from numeric AAs (for example `1838`) to letter AAs (for example `MONTE-WP`) around 2026-03-30. Each of its 58 facilities now has the old numeric AAs and the new letter AAs, for all four data types, so a query finds data on either. The old numeric rows carry an `end_date` (2026-03-16, 03-17 or 03-30), the last date a document appears under that code. Numeric codes with no documents in PDR have a blank `end_date`. ADT counts (`lookup_adt_counts`) use the letter codes, so ADT rows list those too. New codes come from `ShowingHECOldAndNewAANames.csv` (active codes where there are any) and, for ADT, from `lookup_adt_counts`.
 
 ### Healthix rows added on 2026-11-30 (CCD AA unknown = ADT AA)
 

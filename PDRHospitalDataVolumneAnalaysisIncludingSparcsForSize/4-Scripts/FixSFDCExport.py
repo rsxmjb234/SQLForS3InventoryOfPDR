@@ -4,9 +4,19 @@ FixSFDCExport.py  -  turn a raw Salesforce (SFDC) hospital export into the corre
 THE JOB (two fixes, applied until the same fixes are made in Salesforce itself)
   1. HEC CODE FIX   HealtheConnections moved from numeric assigning-authority codes
                     (1025, 1722, ...) to named codes (UPSTATE, GUTHRIE, ...) around
-                    March 30, 2026, but Salesforce still lists the numbers. For every row
-                    with QE Name = HealtheConnections the legacy code is replaced using
+                    March 30, 2026. For a HealtheConnections facility whose rows still have
+                    ONLY numeric codes, each legacy code is replaced using
                     ShowingHECOldAndNewAANames.csv (column D old -> column E new).
+                    Since the Dec 2026 export, Salesforce lists the new codes itself for most
+                    facilities (and marks the old numeric codes Inactive). Those facilities are
+                    left exactly as Salesforce has them.
+
+COLUMNS (Dec 2026 export)
+  Salesforce renamed three columns (NYS/Facility ID, Record Link, QE: QE Name); RENAME maps
+  them back so the existing Athena columns keep their positions. It also added Denominator,
+  Created Date, Created By, Last Modified Date and Last Modified By; these are written AFTER
+  SCALER_SIZE (see EXTRA_COLUMNS and 2-SQL/MakeTableQueryHospital.sql). An .xlsx export can
+  be passed directly with --input (the sheet with the most rows is read unless --sheet is given).
   2. SPARCS SCALE   Salesforce does not carry the SPARCS size of a hospital. The job adds
                     SCALER_SIZE (1 = smallest .. 10 = largest tier) to every row, looked up
                     by NYS-Facility ID in SPARCSScalerByFacility.csv.
@@ -71,6 +81,82 @@ EXPECTED_HEADER = [
     "Code Notes", "SCALER_SIZE",
 ]
 
+# Salesforce renamed some columns in the Dec 2026 export. Map the new names back to the names
+# above so the Athena columns (by position) stay the same.
+RENAME = {
+    "NYS/Facility ID": "NYS-Facility ID",
+    "Record Link": "SHIN-NY ID",
+    "QE: QE Name": "QE Name",
+}
+# Columns Salesforce added (Dec 2026). They go AFTER SCALER_SIZE, so no existing column moves.
+# Athena: see 2-SQL/MakeTableQueryHospital.sql (denominator ... last_modified_by_full_name).
+EXTRA_COLUMNS = [
+    "Denominator", "Created Date", "Created By: Full Name", "Last Modified Date", "Last Modified By: Full Name",
+]
+OUTPUT_HEADER = EXPECTED_HEADER + EXTRA_COLUMNS
+EXCEL_DATE_COLUMNS = {"Created Date", "Last Modified Date", "Code Deactivation Date"}
+# In an .xlsx these are Excel day numbers. Code Deactivation Date is written as M/D/YYYY (as in the
+# earlier CSV exports); the new Created / Last Modified dates as YYYY-MM-DD HH:MM:SS.
+
+
+def read_xlsx(path, sheet_name=None):
+    """Read one sheet of an .xlsx with the standard library. Default sheet = the one with the most rows.
+    Excel date serials in the date columns are written as YYYY-MM-DD HH:MM:SS."""
+    import re
+    import zipfile
+    import xml.etree.ElementTree as ET
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
+    z = zipfile.ZipFile(path)
+    ss = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
+            ss.append("".join(t.text or "" for t in si.iter("{%s}t" % ns["m"])))
+    rels = {r.get("Id"): r.get("Target") for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
+    sheets = []
+    for s in ET.fromstring(z.read("xl/workbook.xml")).find("m:sheets", ns):
+        target = rels[s.get("{%s}id" % ns["r"])].lstrip("/")
+        target = target if target.startswith("xl/") else "xl/" + target
+        rows = []
+        for row in ET.fromstring(z.read(target)).iter("{%s}row" % ns["m"]):
+            vals = {}
+            for c in row.findall("m:c", ns):
+                col = re.match(r"[A-Z]+", c.get("r")).group(0)
+                k = 0
+                for ch in col:
+                    k = k * 26 + ord(ch) - 64
+                v = c.find("m:v", ns)
+                if c.get("t") == "s" and v is not None:
+                    vals[k] = ss[int(v.text)]
+                elif c.get("t") == "inlineStr":
+                    vals[k] = "".join(x.text or "" for x in c.iter("{%s}t" % ns["m"]))
+                else:
+                    vals[k] = v.text if v is not None else ""
+            rows.append([vals.get(i, "") for i in range(1, max(vals) + 1)] if vals else [])
+        sheets.append((s.get("name"), rows))
+    if sheet_name:
+        match = [x for x in sheets if x[0] == sheet_name]
+        if not match:
+            sys.exit("STOP: sheet %r not in %s. Sheets: %s" % (sheet_name, path, [x[0] for x in sheets]))
+        name, rows = match[0]
+    else:
+        name, rows = max(sheets, key=lambda x: len(x[1]))
+    rows = [r for r in rows if any(x.strip() for x in r)]
+    header = [h.strip() for h in rows[0]]
+    out = []
+    for r in rows[1:]:
+        r = (r + [""] * len(header))[:len(header)]
+        for i, h in enumerate(header):
+            if h in EXCEL_DATE_COLUMNS and re.fullmatch(r"\d+(\.\d+)?", r[i] or ""):
+                dt = datetime.datetime(1899, 12, 30) + datetime.timedelta(days=float(r[i])) + datetime.timedelta(seconds=0.5)
+                if h == "Code Deactivation Date":
+                    r[i] = f"{dt.month}/{dt.day}/{dt.year}"          # same M/D/YYYY text as the CSV exports
+                else:
+                    r[i] = dt.strftime("%Y-%m-%d %H:%M:%S")           # new columns: sortable, Athena-castable
+        out.append(r)
+    print(f"Excel sheet used: {name!r} ({len(out):,} rows). Sheets in the file: {[x[0] for x in sheets]}")
+    return header, out
+
 
 def read_bytes(path):
     with open(path, "rb") as f:
@@ -123,29 +209,44 @@ def load_sparcs(path):
 
 def fix(header, rows, hec, sparcs):
     """Return (header_out, rows_out, hec_log, no_scale_log, stats)."""
-    base = [h for h in header if h != "SCALER_SIZE"]
-    if base != EXPECTED_HEADER[:-1]:
-        missing = [h for h in EXPECTED_HEADER[:-1] if h not in header]
+    header = [RENAME.get(h.strip(), h.strip()) for h in header]
+    missing = [h for h in EXPECTED_HEADER[:-1] if h not in header]
+    unknown = [h for h in header if h not in OUTPUT_HEADER]
+    if missing or unknown:
         sys.exit("STOP: the export's columns are not the ones the roster table expects.\n"
-                 f"  missing: {missing}\n  found:   {header}\n  Nothing was written.")
+                 f"  missing: {missing}\n  new / unknown: {unknown}\n  found:   {header}\n"
+                 "  Map renamed columns in RENAME, or add new columns to EXTRA_COLUMNS and the Athena table.\n"
+                 "  Nothing was written.")
     ix = {h: i for i, h in enumerate(header)}
     # Build output rows in the table's column order, whatever order the input used.
     def to_table_order(row):
-        return [row[ix[h]] if h in ix else "" for h in EXPECTED_HEADER]
+        return [row[ix[h]] if h in ix and ix[h] < len(row) else "" for h in OUTPUT_HEADER]
 
-    t_ix = {h: i for i, h in enumerate(EXPECTED_HEADER)}
+    t_ix = {h: i for i, h in enumerate(OUTPUT_HEADER)}
     code_i, qe_i, notes_i, scale_i = t_ix["Code"], t_ix["QE Name"], t_ix["Code Notes"], t_ix["SCALER_SIZE"]
     fac_i, name_i, type_i = t_ix["NYS-Facility ID"], t_ix["Organization Name"], t_ix["Organization Type"]
 
+    # Facilities where Salesforce itself already lists a new (letter) HEC code: Salesforce has made
+    # the fix there, so their rows are left exactly as Salesforce has them (old numeric codes stay,
+    # usually as Inactive, next to the new codes). The lookup fix is applied only to the others.
+    sf_fixed = set()
+    for raw_row in rows:
+        row = to_table_order(raw_row)
+        if row[qe_i] == HEC_QE and row[code_i].strip() and not row[code_i].strip().isdigit():
+            sf_fixed.add(row[fac_i].strip())
+
     out, hec_log = [], []
-    st = dict(hec_rows=0, replaced=0, extra=0, inactive=0, nomap=0, scale_set=0, scale_changed=0, scale_kept=0)
+    st = dict(hec_rows=0, replaced=0, extra=0, inactive=0, nomap=0, scale_set=0, scale_changed=0, scale_kept=0,
+              sf_fixed_rows=0)
     for raw_row in rows:
         row = to_table_order(raw_row)
         variants = [row]
         if row[qe_i] == HEC_QE:
             st["hec_rows"] += 1
             old = row[code_i].strip()
-            if old not in hec:
+            if row[fac_i].strip() in sf_fixed or not old.isdigit():
+                st["sf_fixed_rows"] += 1
+            elif old not in hec:
                 st["nomap"] += 1
                 hec_log.append(dict(facility_id=row[fac_i], organization=row[name_i], old_code=old, new_code="",
                                     new_code_active="", action="NO MAPPING - left unchanged"))
@@ -195,7 +296,7 @@ def fix(header, rows, hec, sparcs):
         seen.add(fid)
         no_scale.append(dict(facility_id=fid, organization=r[name_i], organization_type=r[type_i],
                              qe=r[qe_i], code=r[code_i]))
-    return EXPECTED_HEADER, out, hec_log, no_scale, st
+    return OUTPUT_HEADER, out, hec_log, no_scale, st
 
 
 def write_csv(path, fieldnames, rows):
@@ -245,14 +346,31 @@ def main():
     ap.add_argument("--output", default=str(HERE / "1-Input-Data" / "AA Code Report_with_SCALER_SIZE.csv"))
     ap.add_argument("--hec-log", default=str(HERE / "3-Results" / "results-HEC-code-replacements-in-SFDC-export.csv"))
     ap.add_argument("--scale-log", default=str(HERE / "3-Results" / "results-SFDC-hospitals-without-SPARCS-scale.csv"))
+    ap.add_argument("--sheet", help="for an .xlsx input: the sheet to read (default: the sheet with the most rows)")
     ap.add_argument("--upload", action="store_true", help="also replace the file in S3 (after a backup)")
     a = ap.parse_args()
 
     src = a.input or newest_raw()
-    raw = read_bytes(src)
-    header, rows = parse(raw)
+    if src.lower().endswith(".xlsx"):
+        header, rows = read_xlsx(src, a.sheet)
+        # keep a CSV copy of the raw export next to the earlier ones, for the record
+        stamp = datetime.date.today().strftime("%Y%m%d")
+        raw_copy = HERE / "1-Input-Data" / f"SFDC-export-RAW-{stamp}.csv"
+        raw_bytes = serialize(header, rows)
+        raw_copy.write_bytes(raw_bytes)
+        print(f"Saved the raw export as {raw_copy} ({len(raw_bytes):,} bytes)")
+        raw = None
+    else:
+        raw = read_bytes(src)
+        header, rows = parse(raw)
     print(f"Input:  {src}\n        {len(rows):,} rows, {len(header)} columns")
-    if serialize(header, rows) != raw and "SCALER_SIZE" in header and header[-1] == "SCALER_SIZE":
+    renamed = [f"{h} -> {RENAME[h.strip()]}" for h in header if h.strip() in RENAME]
+    if renamed:
+        print("        renamed columns: " + "; ".join(renamed))
+    added = [h for h in header if h.strip() in EXTRA_COLUMNS]
+    if added:
+        print("        added columns (written after SCALER_SIZE): " + ", ".join(added))
+    if raw is not None and serialize(header, rows) != raw and "SCALER_SIZE" in header and header[-1] == "SCALER_SIZE":
         print("NOTE: re-saving the input does not reproduce its exact bytes (line endings, quoting or a BOM "
               "differ). The output is written with CRLF line endings and minimal quoting, which Athena reads fine.")
 
@@ -271,6 +389,7 @@ def main():
 
     print("\nFIX 1 - HEC codes")
     print(f"  HealtheConnections rows:                        {st['hec_rows']}")
+    print(f"  left as is (Salesforce already lists new codes):{st['sf_fixed_rows']:>5}")
     print(f"  code replaced:                                  {st['replaced']}")
     print(f"  extra rows added (old code -> several new):    {st['extra']}")
     print(f"  rows using an INACTIVE lookup name:             {st['inactive']}")
