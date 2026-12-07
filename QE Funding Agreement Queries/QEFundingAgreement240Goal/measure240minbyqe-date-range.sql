@@ -12,6 +12,12 @@ How to use:
 - Keep outage_threshold_minutes configurable (for example 240).
 - inventory_snapshot_offset_days controls which inventory run partition is used
   for each target day. Use 1 for next-day snapshot, or 2 if delivery is delayed.
+
+Hixny HEC* sources excluded (NYeC decision, Dec 2026):
+- In the hixny buckets, any source whose AA (first key segment) starts with 'HEC'
+  is excluded. Hixny is not the designated QE for these sources in the SCPA.
+- Related ticket: Jira NY-4059 https://nyec.atlassian.net/browse/NY-4059
+  (HEC* sources sent nothing Nov 24-30, 2026).
 */
 
 WITH config AS (
@@ -59,6 +65,12 @@ filtered AS (
 		-- GLOBAL RULE: exclude processed/ and error/ workflow-prefix objects
 		-- (historical FHIR-processing copies; see rules.md). Dropped like the date rule.
 		AND NOT regexp_like(lower(i.key), '^(processed|error)/')
+		-- Hixny is not the designated QE in the SCPA for HEC* sources; exclude them
+		-- (see Jira NY-4059, https://nyec.atlassian.net/browse/NY-4059).
+		AND NOT (
+			i.bucket LIKE 'nyec-pdr-prod-hixny%'
+			AND upper(trim(split_part(i.key, '/', 1))) LIKE 'HEC%'
+		)
 		AND (
 			regexp_like(lower(i.key), '(^|/)ccd(/|$)')
 			OR regexp_like(lower(i.key), '(^|/)trn(/|$)')

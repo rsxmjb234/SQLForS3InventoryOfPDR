@@ -184,6 +184,8 @@ How it was measured
 - Counting: one document = one S3 object, dated by the submission date in its S3 path.
   Backload is excluded. Copies under processed/ and error/ are counted once. Only
   sources registered in the Verato MPI are counted. Data before 2026-03-11 is excluded.
+- Hixny: sources whose assigning authority starts with HEC are excluded from Hixny,
+  because Hixny is not the designated QE for them in the SCPA (Jira NY-4059).
 
 Result for {month_name} (CCD)
 
@@ -282,6 +284,18 @@ def main():
     print("\nRunning monthly-volume query...")
     rows, scanned = athena_query(sql)
     print(f"  {len(rows)} row(s); scanned {scanned/1024/1024/1024:.2f} GB")
+    # Report QEs by their contract name: the 'techbd' bucket is HEALTHeLINK's (TechBD is its vendor).
+    # The SQL of record is unchanged; only the label in the memo and CSV changes.
+    QE_DISPLAY = {"techbd": "HEALTHeLINK", "healthelink": "HEALTHeLINK"}
+    EXCLUDE_QES = {"rochester"}          # Rochester RHIO no longer exists as a QE (Dec 2026)
+    rows = [r for r in rows if r.get("qe") not in EXCLUDE_QES]
+    labels = {r.get("qe") for r in rows}
+    if {"techbd", "healthelink"} <= labels:
+        raise SystemExit("STOP: the query returned both 'techbd' and 'healthelink'. Relabelling both as "
+                         "HEALTHeLINK would mix two sets of rows; decide how to combine them first.")
+    for r in rows:
+        if r.get("qe") in QE_DISPLAY:
+            r["qe"] = QE_DISPLAY[r["qe"]]
 
     # Raw backup CSV (the full window, all months/QEs/data types).
     csv_out = os.path.join(HERE, f"Monthly_Volume_By_QE_{args.month}.csv")

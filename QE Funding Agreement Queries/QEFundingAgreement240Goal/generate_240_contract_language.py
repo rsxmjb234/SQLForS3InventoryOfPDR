@@ -43,6 +43,12 @@ SQL_OF_RECORD = os.path.join(HERE, "measure240minbyqe-date-range.sql")
 # threshold (per the rule: <5 gaps at 30 min -> drop to 15 min).
 MIN_SANITY_GAPS = 5
 
+# QE names as they appear in the memo. The SQL returns the PDR bucket name; 'techbd' is
+# HEALTHeLINK's bucket, so the memo calls it HEALTHeLINK. The SQL of record is unchanged.
+QE_DISPLAY = {"techbd": "HEALTHeLINK", "healthelink": "HEALTHeLINK"}
+# QEs left out of the contract memos. Rochester RHIO no longer exists as a QE (Dec 2026).
+EXCLUDE_QES = {"rochester"}
+
 GITHUB_REPO = "rsxmjb234/SQLForS3InventoryOfPDR"
 GITHUB_SQL_PATH = (
     r"SQLForS3InventoryOfPDR\QE Funding Agreement Queries\QEFundingAgreement240Goal\measure240minbyqe-date-range.sql"
@@ -110,6 +116,11 @@ def build_sql(template, start_day, end_day, threshold_minutes):
 def run_pass(template, start_day, end_day, threshold):
     sql = build_sql(template, start_day, end_day, threshold)
     rows, scanned = athena_query(sql)
+    rows = [r for r in rows if r.get("qe") not in EXCLUDE_QES]
+    # Report QEs by their contract name: the 'techbd' bucket is HEALTHeLINK's (TechBD is its vendor).
+    for r in rows:
+        if r.get("qe") in QE_DISPLAY:
+            r["qe"] = QE_DISPLAY[r["qe"]]
     qes_with_gaps = sorted({r["qe"] for r in rows if r.get("qe")})
     return rows, qes_with_gaps, scanned
 

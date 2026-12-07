@@ -16,6 +16,23 @@ Example:
 - nyec-pdr-prod-bronx -> bronx
 - nyec-pdr-prod-bronx-part2 -> bronx
 
+### Hixny HEC* sources are excluded (REQUIRED — Dec 2026)
+In the `hixny` buckets, exclude every source whose assigning authority starts with
+`HEC` (for example `HECG`, `HECUHS`, `HECMVHS`). Hixny is not the designated QE for
+these sources in the SCPA, so their data does not count toward Hixny for volume,
+the 240-minute rule or any other QE compliance measure.
+
+```sql
+-- Hixny is not the designated QE in the SCPA for HEC* sources; exclude them.
+AND NOT (bucket LIKE 'nyec-pdr-prod-hixny%'
+         AND upper(trim(split_part(key, '/', 1))) LIKE 'HEC%')
+```
+
+Related ticket: Jira [NY-4059](https://nyec.atlassian.net/browse/NY-4059)
+(the HEC* sources sent no documents to PDR from Nov 24, 1:03 PM ET to Nov 30,
+9:18 AM ET, 2026). Applied in `Monthly-VolumneByQEByDataType.sql` and
+`measure240minbyqe-date-range.sql`.
+
 ### Assigning Authority
 Assigning Authority is parsed from the S3 key path:
 - If the first path segment is one of `processed`, `error`, or `backload`, use path segment 2

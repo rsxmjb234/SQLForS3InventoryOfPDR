@@ -23,7 +23,16 @@ Corrections:
    Athena, and the Verato-only rule already
    handles this, so that branch was removed.
 
-3. Preserve the original reporting output:
+3. Hixny HEC* sources excluded (NYeC decision, Dec 2026).
+
+   In the hixny buckets, any source whose AA starts
+   with 'HEC' is excluded. Hixny is not the
+   designated QE for these sources in the SCPA.
+   Related ticket: Jira NY-4059
+   https://nyec.atlassian.net/browse/NY-4059
+   (HEC* sources sent nothing Nov 24-30, 2026).
+
+4. Preserve the original reporting output:
    month, qe, data_type, doc_count,
    rolling_2mo_avg, pct_of_baseline,
    below_10pct_flag.
@@ -234,6 +243,14 @@ eligible_docs AS (
           date_add('month', 1, c.end_month)
 
       AND p.data_type IS NOT NULL
+
+      -- Hixny is not the designated QE in the SCPA for
+      -- HEC* sources; exclude them (see Jira NY-4059,
+      -- https://nyec.atlassian.net/browse/NY-4059).
+      AND NOT (
+          p.qe = 'hixny'
+          AND p.assigning_authority LIKE 'HEC%'
+      )
 ),
 
 -- Count each canonical object once per bucket.
